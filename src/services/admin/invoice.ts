@@ -15,6 +15,21 @@ export const getInvoices = (
   return res.then((r) => r.data as ApiResponse<Invoice[]>);
 };
 
+export interface InvoiceSearchResponse extends ApiResponse<Invoice[]> {
+  currentPage: number;
+  totalInvoices: number;
+  companies: { value: string; label: string }[];
+  paymentCounts: { paid: number; pending: number };
+}
+
+export const searchInvoices = async (
+  params: { q: string; companies: string; paymentStatus: string; page: number; limit: number },
+  signal?: AbortSignal,
+): Promise<InvoiceSearchResponse> => {
+  const response = await API.get<InvoiceSearchResponse>("/admin/invoices/search", { params, signal });
+  return response.data;
+};
+
 export const getInvoiceById = (
   invoiceId: string,
 ): Promise<ApiResponse<Invoice>> => {

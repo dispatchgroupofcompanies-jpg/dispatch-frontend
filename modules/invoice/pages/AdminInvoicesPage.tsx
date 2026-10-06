@@ -2,21 +2,22 @@
 
 import AdminPageHeader from "@/src/components/admin/AdminPageHeader";
 import design from "@/src/components/admin/AdminPages.module.css";
+import CompanyFilter from "../CompanyFilter";
+import filterStyles from "../InvoiceFilters.module.css";
 
-import React, { useEffect, useState, useRef, useMemo } from "react";
-import { Card, Typography, Grid, message, Select, Input } from "antd";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { Alert, Button, Card, Grid, message, Select, Input } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import InvoiceTable from "@/src/components/InvoiceTable";
 import InvoiceModal from "@/src/components/InvoiceModal";
 import {
-  getInvoices,
+  searchInvoices,
   updateInvoiceStatus,
   updatePaymentStatus,
 } from "@/src/services/admin/invoice";
 
 import type { Invoice } from "@/src/types/invoice";
 
-const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
 
 export default function AdminInvoicesPage() {
@@ -28,7 +29,7 @@ export default function AdminInvoicesPage() {
   const [selected, setSelected] = useState<Invoice | null>(null);
   const [approveLoading, setApproveLoading] = useState(false);
   const [rejectLoading, setRejectLoading] = useState(false);
-  const [selectedPayee, setSelectedPayee] = useState("all");
+  const [selectedPayees, setSelectedPayees] = useState<string[]>([]);
 
   // NEW: State for Payment Status Filter ("all", "pending", "paid")
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState("all");
@@ -36,106 +37,69 @@ export default function AdminInvoicesPage() {
   // Search Query State
   const [searchQuery, setSearchQuery] = useState("");
 
-  const mountedRef = useRef(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalInvoices, setTotalInvoices] = useState(0);
+  const [payeeOptions, setPayeeOptions] = useState<{ value: string; label: string }[]>([]);
+  const [paymentCounts, setPaymentCounts] = useState({ paid: 0, pending: 0 });
+  const requestRef = useRef<AbortController | null>(null);
 
-  const payeeOptions = useMemo(() => {
-    const companies = new Map<string, number>();
-    invoices.forEach((invoice) => {
-      const name = invoice.payee?.companyName?.trim() || "Unassigned company";
-      companies.set(name, (companies.get(name) || 0) + 1);
-    });
-
-    return Array.from(companies.entries())
-      .sort(([first], [second]) => first.localeCompare(second))
-      .map(([name, count]) => ({ value: name, label: `${name} (${count})` }));
-  }, [invoices]);
-
-  // NEW: Dynamic counts for Payment Statuses
-  const paymentCounts = useMemo(() => {
-    let pending = 0;
-    let paid = 0;
-    invoices.forEach((inv) => {
-      const status = (inv.paymentStatus || "pending").toLowerCase();
-      if (status === "paid") paid++;
-      else pending++;
-    });
-    return { pending, paid };
-  }, [invoices]);
-
-  // Updated filtering logic including Payment Status (Pending / Paid)
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((invoice) => {
-      // 1. Payee Company Filter
-      const payeeName = invoice.payee?.companyName?.trim() || "Unassigned company";
-      const matchesPayee = selectedPayee === "all" || payeeName === selectedPayee;
-
-      if (!matchesPayee) return false;
-
-      // 2. NEW: Payment Status Filter (Pending / Paid)
-      const currentPaymentStatus = (invoice.paymentStatus || "pending").toLowerCase();
-      if (
-        selectedPaymentStatus !== "all" &&
-        currentPaymentStatus !== selectedPaymentStatus
-      ) {
-        return false;
-      }
-
-      // 3. Search Query Filtering
-      if (!searchQuery.trim()) return true;
-
-      const query = searchQuery.toLowerCase().trim();
-
-      // Search in Company Names (Payee or Receiver/Customer)
-      const matchesCompany =
-        invoice.payee?.companyName?.toLowerCase().includes(query) ||
-        invoice.customer?.companyName?.toLowerCase().includes(query);
-
-      // Search in Invoice Level Fields
-      const matchesInvoiceId =
-        invoice._id?.toLowerCase().includes(query) ||
-        invoice.invoiceNumber?.toLowerCase().includes(query);
-
-      // Search inside Trips Array (loadId1, loadId2, vrid, driverName)
-      const matchesTrips = invoice.trips?.some((trip: any) => {
-        const matchVrid = trip.vrid?.toLowerCase().includes(query);
-        const matchLoadId1 = trip.loadId1?.toLowerCase().includes(query);
-        const matchLoadId2 = trip.loadId2?.toLowerCase().includes(query);
-        const matchDriver = trip.driverName?.toLowerCase().includes(query);
-
-        return matchVrid || matchLoadId1 || matchLoadId2 || matchDriver;
-      });
-
-      return matchesCompany || matchesInvoiceId || matchesTrips;
-    });
-  }, [invoices, selectedPayee, selectedPaymentStatus, searchQuery]);
-
-  const fetch = async () => {
-    if (!mountedRef.current) return;
+  const fetch = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await getInvoices();
-      if (mountedRef.current) {
-        setInvoices(res.data || []);
+      const res = await searchInvoices({
+        q: searchQuery,
+        companies: JSON.stringify(selectedPayees),
+        paymentStatus: selectedPaymentStatus,
+        page,
+        limit: pageSize,
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!res.success) throw new Error("Invoice search failed");
+      const lastPage = Math.max(1, Math.ceil(res.totalInvoices / pageSize));
+      if (page > lastPage) {
+        setPage(lastPage);
+        return;
       }
-    } catch (e) {
-      // noop
+      setInvoices(res.data);
+      setTotalInvoices(res.totalInvoices);
+      setPayeeOptions(res.companies);
+      setPaymentCounts(res.paymentCounts);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setInvoices([]);
+        setTotalInvoices(0);
+        setPaymentCounts({ paid: 0, pending: 0 });
+        const failure = error as { response?: { status?: number; data?: { message?: string } } };
+        const status = failure.response?.status;
+        const detail = failure.response?.data?.message;
+        if (status === 404 || (status === 400 && detail === "Invalid id.")) {
+          setLoadError("Invoice search is unavailable on the connected backend. Deploy the updated backend and retry.");
+        } else if (status === 401) {
+          setLoadError("Your session has expired. Please sign in again.");
+        } else if (status === 403) {
+          setLoadError("Your account does not have access to these invoices.");
+        } else {
+          setLoadError(detail || "Unable to connect to invoice search. Please retry.");
+        }
+      }
     } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-      }
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }, [searchQuery, selectedPayees, selectedPaymentStatus, page, pageSize]);
 
   useEffect(() => {
-    mountedRef.current = true;
-    const loadData = async () => {
-      await fetch();
-    };
-    loadData();
+    const timer = setTimeout(() => { void fetch(); }, 300);
     return () => {
-      mountedRef.current = false;
+      clearTimeout(timer);
+      requestRef.current?.abort();
     };
-  }, []);
+  }, [fetch]);
 
   const handleUpdate = async (id: string, status: "approved" | "rejected") => {
     if (status === "approved") setApproveLoading(true);
@@ -207,63 +171,51 @@ export default function AdminInvoicesPage() {
             background: "#f8fbff",
           }}
         >
-          <div
-            className={design.filterGrid}
-            style={{
-              display: "flex",
-              flexDirection: isMobile ? "column" : "row",
-              alignItems: isMobile ? "stretch" : "center",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
-          >
-            {/* Search Input Field */}
-            <div style={{ flex: 1, maxWidth: isMobile ? "100%" : 380 }}>
+          <div className={filterStyles.toolbar}>
+            <div className={`${filterStyles.field} ${filterStyles.searchField}`}>
+              <label htmlFor="invoice-search" className={filterStyles.label}>Search invoices</label>
               <Input
-                placeholder="Search by Load ID, VRID, Driver, Company..."
+                id="invoice-search"
+                placeholder="Load ID, VRID, driver or company"
                 prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+                maxLength={200}
                 allowClear
-                size="middle"
-                style={{ borderRadius: 6 }}
               />
             </div>
-
-            {/* Dropdown Filters (Payment Status + Payee Company) */}
-            <div
-              style={{
-                display: "flex",
-                flexDirection: isMobile ? "column" : "row",
-                alignItems: isMobile ? "stretch" : "center",
-                gap: 8,
-              }}
-            >
-              {/* Payment Status Dropdown */}
+            <div className={filterStyles.field}>
+              <label htmlFor="invoice-payment-status" className={filterStyles.label}>Payment status</label>
               <Select
+                id="invoice-payment-status"
                 value={selectedPaymentStatus}
-                onChange={setSelectedPaymentStatus}
-                style={{ width: isMobile ? "100%" : 200 }}
+                onChange={(value) => { setSelectedPaymentStatus(value); setPage(1); }}
                 options={[
-                  { value: "all", label: `All Payments (${invoices.length})` },
-                  { value: "pending", label: `🕐 Pending (${paymentCounts.pending})` },
-                  { value: "paid", label: `✅ Paid (${paymentCounts.paid})` },
+                  { value: "all", label: `All payments (${paymentCounts.paid + paymentCounts.pending})` },
+                  { value: "pending", label: `Pending (${paymentCounts.pending})` },
+                  { value: "paid", label: `Paid (${paymentCounts.paid})` },
                 ]}
               />
-
-              {/* Payee Company Select */}
-              <Select
-                value={selectedPayee}
-                onChange={setSelectedPayee}
-                style={{ width: isMobile ? "100%" : 240 }}
-                options={[
-                  { value: "all", label: `All companies (${invoices.length})` },
-                  ...payeeOptions,
-                ]}
+            </div>
+            <div className={filterStyles.field}>
+              <span className={filterStyles.label}>Companies</span>
+              <CompanyFilter
+                value={selectedPayees}
+                onChange={(values) => { setSelectedPayees(values); setPage(1); }}
+                options={payeeOptions}
               />
             </div>
           </div>
         </Card>
+
+        {loadError && (
+          <Alert
+            type="error"
+            title={loadError}
+            action={<Button onClick={() => { void fetch(); }}>Retry</Button>}
+            style={{ marginBottom: 12 }}
+          />
+        )}
 
         {/* Invoice Table Container */}
         <Card
@@ -276,7 +228,16 @@ export default function AdminInvoicesPage() {
           bodyStyle={{ padding: isMobile ? "8px" : "12px" }}
         >
           <InvoiceTable
-            invoices={filteredInvoices}
+            invoices={invoices}
+            pagination={{
+              current: page,
+              pageSize,
+              total: totalInvoices,
+              onChange: (nextPage, nextSize) => {
+                setPage(nextSize === pageSize ? nextPage : 1);
+                setPageSize(nextSize);
+              },
+            }}
             loading={loading}
             onView={(inv) => setSelected(inv)}
             isAdmin={true}
@@ -292,6 +253,7 @@ export default function AdminInvoicesPage() {
           approveLoading={approveLoading}
           rejectLoading={rejectLoading}
           allInvoices={invoices}
+          serialNumberOverride={selected?.payeeSerialNumber}
           isAdmin={true}
         />
       </div>

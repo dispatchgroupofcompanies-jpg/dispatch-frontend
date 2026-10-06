@@ -193,7 +193,7 @@ export default function TripSection({ form, invoiceId }: Props) {
 
                                   const normalizedVrid = value.trim().toLowerCase();
                                   const isDuplicatedInForm = trips.some(
-                                    (currentTrip: { vrid: any; }, currentIndex: number) =>
+                                    (currentTrip: TripForm, currentIndex: number) =>
                                       currentIndex !== index &&
                                       String(currentTrip?.vrid || "").trim().toLowerCase() === normalizedVrid,
                                   );
@@ -203,12 +203,15 @@ export default function TripSection({ form, invoiceId }: Props) {
 
                                   try {
                                     const response = await checkVridExists(value.trim(), invoiceId);
-                                    if (response.success && response.exists) {
+                                    if (!response.success) {
+                                      throw new Error("VRID check failed");
+                                    }
+                                    if (response.exists) {
                                       return Promise.reject(new Error("VRID is existing"));
                                     }
                                     return Promise.resolve();
-                                  } catch (error) {
-                                    return Promise.resolve();
+                                  } catch {
+                                    return Promise.reject(new Error("Unable to verify VRID. Please retry before saving."));
                                   }
                                 },
                               },

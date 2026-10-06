@@ -22,6 +22,7 @@ interface Props {
   approveLoading?: boolean;
   rejectLoading?: boolean;
   allInvoices?: Invoice[];
+  serialNumberOverride?: number;
   /** Only admins can approve/reject invoices. Defaults to false. */
   isAdmin?: boolean;
 }
@@ -34,6 +35,7 @@ export default function InvoiceModal({
   approveLoading = false,
   rejectLoading = false,
   allInvoices = [],
+  serialNumberOverride,
   isAdmin = false,
 }: Props) {
   const screens = useBreakpoint();
@@ -45,7 +47,7 @@ export default function InvoiceModal({
 
   if (!invoice) return null;
 
-  const serialNumber = payeeSerialNumbers.get(invoice._id) || 1;
+  const serialNumber = serialNumberOverride ?? (payeeSerialNumbers.get(invoice._id) || 1);
   // Approve/reject is an admin-only action. Regular users must never see it.
   const canModerate =
     isAdmin &&

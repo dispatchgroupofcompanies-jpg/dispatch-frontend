@@ -1,0 +1,63 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 200px minmax(220px, 300px);
+  align-items: end;
+  gap: 16px;
+}
+
+.field { min-width: 0; }
+.label { display: block; margin-bottom: 8px; color: #64748b; font-size: 11px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; }
+.field :global(.ant-input-affix-wrapper), .field :global(.ant-select) { width: 100%; min-height: 42px; }
+
+.companyTrigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dce3ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.companyTrigger:hover { border-color: #a78bfa; background: #faf8ff; }
+.companyTrigger:focus-visible { outline: 3px solid #ddd6fe; outline-offset: 2px; }
+.companyTriggerActive { border-color: #ddd6fe; background: #faf8ff; color: #6d28d9; }
+.companyIcon { flex-shrink: 0; color: #8b5cf6; font-size: 16px; }
+.triggerText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chevron { flex-shrink: 0; color: #94a3b8; font-size: 11px; }
+
+.popup { width: min(380px, calc(100vw - 32px)); color: #334155; }
+.popupHeader { padding: 18px 18px 12px; }
+.popupHeader h3 { margin: 0 0 4px; color: #1e293b; font-size: 15px; font-weight: 650; }
+.popupHeader p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+.popupSearch { padding: 0 14px 12px; }
+.popupSearch :global(.ant-input-affix-wrapper) { height: 38px; border-radius: 8px; }
+.companyList { display: flex; flex-direction: column; gap: 4px; max-height: min(300px, 38dvh); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; scrollbar-width: thin; }
+.companyOption:global(.ant-checkbox-wrapper) { width: 100%; margin: 0; padding: 12px 10px; align-items: flex-start; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+.companyOption > :global(.ant-checkbox) { flex-shrink: 0; margin-top: 2px; }
+.companyOption > span:last-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.companyOption:hover { background: #f8fafc; }
+.companySelected:global(.ant-checkbox-wrapper) { background: #f5f3ff; color: #6d28d9; }
+.companySelected :global(.ant-checkbox-inner) { background: #7c3aed; border-color: #7c3aed; }
+.popupFooter { display: flex; align-items: center; gap: 6px; padding: 12px 14px; border-top: 1px solid #edf0f5; }
+.popupFooter > span { flex: 1; color: #64748b; font-size: 12px; white-space: nowrap; }
+.popupFooter :global(.ant-btn-primary) { background: #7c3aed; box-shadow: none; }
+.empty { margin: 12px 8px 20px; color: #64748b; font-size: 13px; text-align: center; }
+
+@media (max-width: 1050px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .searchField { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .toolbar { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .label { margin-bottom: 6px; }
+  .popupFooter { padding-inline: 10px; gap: 4px; }
+  .popupFooter :global(.ant-btn) { padding-inline: 10px; }
+}

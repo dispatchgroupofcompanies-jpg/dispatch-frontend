@@ -3,6 +3,7 @@ import React from "react";
 import styles from "./InvoiceTable.module.css";
 import {
   Table,
+  Pagination,
   Tag,
   Button,
   Typography,
@@ -35,6 +36,12 @@ interface Props {
   loading: boolean;
   onView: (inv: Invoice) => void;
   isAdmin?: boolean;
+  pagination?: {
+    current: number;
+    pageSize: number;
+    total: number;
+    onChange: (page: number, pageSize: number) => void;
+  };
   onUpdatePaymentStatus?: (
     invoice: Invoice,
     status: "pending" | "paid",
@@ -104,6 +111,7 @@ export default function InvoiceTable({
   onView,
   isAdmin = false,
   onUpdatePaymentStatus,
+  pagination,
 }: Props) {
   const screens = useBreakpoint();
   const isMobile = !screens.md;
@@ -113,10 +121,13 @@ export default function InvoiceTable({
   >(null);
 
   // Dynamic calculation for Total Invoices
-  const totalInvoices = invoices.length;
+  const totalInvoices = pagination?.total ?? invoices.length;
 
-  const [currentPage, setCurrentPage] = React.useState(1);
-  const [pageSize, setPageSize] = React.useState(20);
+  const [localPage, setCurrentPage] = React.useState(1);
+  const [localPageSize, setPageSize] = React.useState(20);
+
+  const currentPage = pagination?.current ?? localPage;
+  const pageSize = pagination?.pageSize ?? localPageSize;
 
   // Payment proof modal state
   const [paymentModalInvoice, setPaymentModalInvoice] =
@@ -560,7 +571,7 @@ export default function InvoiceTable({
                     </span>
                   </div>
                   <dl className={styles.parties}>
-                    <div><dt>S No / Invoice</dt><dd>{totalInvoices - index} / {record.invoiceNumber || "?"}</dd></div>
+                    <div><dt>S No / Invoice</dt><dd>{totalInvoices - (pagination ? (currentPage - 1) * pageSize : 0) - index} / {record.invoiceNumber || "?"}</dd></div>
                     <div><dt>Payee</dt><dd>{record.payee?.companyName || record.payeeName || (typeof record.payee === "string" ? record.payee : "?")}</dd></div>
                     <div><dt>Pay To</dt><dd>{record.customer?.companyName || record.customer?.name || (typeof record.customer === "string" ? record.customer : null) || (typeof record.companyName === "string" ? record.companyName : "?")}</dd></div>
                   </dl>
@@ -665,6 +676,7 @@ export default function InvoiceTable({
             dataSource={invoices}
             rowKey={(r) => r._id}
             pagination={{
+              total: pagination?.total,
               current: currentPage,
               pageSize: pageSize,
               pageSizeOptions: ["10", "20", "50", "100"], // 2. Dropdown options
@@ -673,14 +685,28 @@ export default function InvoiceTable({
               showTotal: (total) =>
                 isMobile ? `${total} items` : `Total ${total} items`,
               onChange: (page, size) => {
-                setCurrentPage(page);
-                setPageSize(size);
+                if (pagination) pagination.onChange(page, size);
+                else {
+                  setCurrentPage(page);
+                  setPageSize(size);
+                }
               },
             }}
             size="small"
             style={{
               fontSize: isMobile ? 12 : 13,
             }}
+          />
+        )}
+        {isCompact && pagination && (
+          <Pagination
+            current={currentPage}
+            pageSize={pageSize}
+            total={totalInvoices}
+            onChange={pagination.onChange}
+            showSizeChanger={false}
+            simple
+            style={{ marginTop: 12 }}
           />
         )}
       </div>
