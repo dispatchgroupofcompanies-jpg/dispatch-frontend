@@ -1,3 +1,5 @@
+export type PaymentStatus = "pending" | "paid" | "hold" | "adjust";
+
 export interface Trip {
   pickup: string;
   drop: string;

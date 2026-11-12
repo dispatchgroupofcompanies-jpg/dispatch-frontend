@@ -16,7 +16,7 @@ import {
   updatePaymentStatus,
 } from "@/src/services/admin/invoice";
 
-import type { Invoice } from "@/src/types/invoice";
+import type { Invoice, PaymentStatus } from "@/src/types/invoice";
 
 const { useBreakpoint } = Grid;
 
@@ -31,7 +31,7 @@ export default function AdminInvoicesPage() {
   const [rejectLoading, setRejectLoading] = useState(false);
   const [selectedPayees, setSelectedPayees] = useState<string[]>([]);
 
-  // NEW: State for Payment Status Filter ("all", "pending", "paid")
+  // Payment status filter
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState("all");
 
   // Search Query State
@@ -42,7 +42,7 @@ export default function AdminInvoicesPage() {
   const [pageSize, setPageSize] = useState(20);
   const [totalInvoices, setTotalInvoices] = useState(0);
   const [payeeOptions, setPayeeOptions] = useState<{ value: string; label: string }[]>([]);
-  const [paymentCounts, setPaymentCounts] = useState({ paid: 0, pending: 0 });
+  const [paymentCounts, setPaymentCounts] = useState({ paid: 0, pending: 0, hold: 0, adjust: 0 });
   const requestRef = useRef<AbortController | null>(null);
 
   const fetch = useCallback(async () => {
@@ -69,12 +69,17 @@ export default function AdminInvoicesPage() {
       setInvoices(res.data);
       setTotalInvoices(res.totalInvoices);
       setPayeeOptions(res.companies);
-      setPaymentCounts(res.paymentCounts);
+      setPaymentCounts({
+        paid: res.paymentCounts.paid ?? 0,
+        pending: res.paymentCounts.pending ?? 0,
+        hold: res.paymentCounts.hold ?? 0,
+        adjust: res.paymentCounts.adjust ?? 0,
+      });
     } catch (error) {
       if (!controller.signal.aborted) {
         setInvoices([]);
         setTotalInvoices(0);
-        setPaymentCounts({ paid: 0, pending: 0 });
+        setPaymentCounts({ paid: 0, pending: 0, hold: 0, adjust: 0 });
         const failure = error as { response?: { status?: number; data?: { message?: string } } };
         const status = failure.response?.status;
         const detail = failure.response?.data?.message;
@@ -134,7 +139,7 @@ export default function AdminInvoicesPage() {
 
   const handlePaymentStatusUpdate = async (
     invoice: Invoice,
-    status: "pending" | "paid",
+    status: PaymentStatus,
     proofFile?: File,
   ): Promise<boolean> => {
     try {
@@ -191,9 +196,11 @@ export default function AdminInvoicesPage() {
                 value={selectedPaymentStatus}
                 onChange={(value) => { setSelectedPaymentStatus(value); setPage(1); }}
                 options={[
-                  { value: "all", label: `All payments (${paymentCounts.paid + paymentCounts.pending})` },
-                  { value: "pending", label: `Pending (${paymentCounts.pending})` },
-                  { value: "paid", label: `Paid (${paymentCounts.paid})` },
+                  { value: "all", label: `All payments (${paymentCounts.paid + paymentCounts.pending + paymentCounts.hold + paymentCounts.adjust})` },
+                  { value: "pending", label: `🕐 Pending (${paymentCounts.pending})` },
+                  { value: "paid", label: `✅ Paid (${paymentCounts.paid})` },
+                  { value: "hold", label: `⏸️ Hold (${paymentCounts.hold})` },
+                  { value: "adjust", label: `🔄 Adjust (${paymentCounts.adjust})` },
                 ]}
               />
             </div>

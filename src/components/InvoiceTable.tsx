@@ -26,7 +26,7 @@ import {
   downloadPaidInvoicePDF,
 } from "../services/admin/invoice";
 import type { ColumnsType } from "antd/es/table";
-import type { Invoice } from "../types/invoice";
+import type { Invoice, PaymentStatus } from "../types/invoice";
 
 const { Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -44,7 +44,7 @@ interface Props {
   };
   onUpdatePaymentStatus?: (
     invoice: Invoice,
-    status: "pending" | "paid",
+    status: PaymentStatus,
     proofFile?: File,
   ) => Promise<boolean>;
 }
@@ -197,8 +197,8 @@ export default function InvoiceTable({
     }
   };
 
-  const handlePaymentSelect = (record: Invoice, value: "pending" | "paid") => {
-    const current = (record.paymentStatus || "pending") as "pending" | "paid";
+  const handlePaymentSelect = (record: Invoice, value: PaymentStatus) => {
+    const current = (record.paymentStatus || "pending") as PaymentStatus;
     if (value === current || !onUpdatePaymentStatus) return;
 
     if (value === "paid") {
@@ -208,16 +208,16 @@ export default function InvoiceTable({
     }
 
     Modal.confirm({
-      title: "Mark payment as Pending?",
-      content: "This will remove the stored payment proof for this invoice.",
-      okText: "Yes, mark Pending",
+      title: `Mark payment as ${value.charAt(0).toUpperCase() + value.slice(1)}?`,
+      content: "Only the payment status will change. Existing payment proof and payment date will be kept.",
+      okText: `Yes, mark ${value.charAt(0).toUpperCase() + value.slice(1)}`,
       cancelText: "Cancel",
-      onOk: () => onUpdatePaymentStatus(record, "pending"),
+      onOk: () => onUpdatePaymentStatus(record, value),
     });
   };
 
   const renderPaymentControl = (record: Invoice) => {
-    const current = (record.paymentStatus || "pending") as "pending" | "paid";
+    const current = (record.paymentStatus || "pending") as PaymentStatus;
 
     if (!isAdmin || !onUpdatePaymentStatus) {
       return (
@@ -244,14 +244,16 @@ export default function InvoiceTable({
           value={current}
           style={{ width: 115 }}
           onChange={(value) =>
-            handlePaymentSelect(record, value as "pending" | "paid")
+            handlePaymentSelect(record, value as PaymentStatus)
           }
           options={[
+            { value: "hold", label: "⏸️ Hold" },
+            { value: "adjust", label: "🔄 Adjust" },
             { value: "pending", label: "🕐 Pending" },
             { value: "paid", label: "✅ Paid" },
           ]}
         />
-        {current === "paid" && record.paymentProofUrl && (
+        {record.paymentProofUrl && (
           <a
             href={record.paymentProofUrl}
             target="_blank"

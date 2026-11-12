@@ -1,5 +1,5 @@
 import API from "../api";
-import type { ApiResponse, Invoice } from "../../types/invoice";
+import type { ApiResponse, Invoice, PaymentStatus } from "../../types/invoice";
 
 export const createInvoice = (
   data: Partial<Invoice>,
@@ -19,7 +19,7 @@ export interface InvoiceSearchResponse extends ApiResponse<Invoice[]> {
   currentPage: number;
   totalInvoices: number;
   companies: { value: string; label: string }[];
-  paymentCounts: { paid: number; pending: number };
+  paymentCounts: Record<PaymentStatus, number>;
 }
 
 export const searchInvoices = async (
@@ -80,7 +80,7 @@ export const downloadPaidInvoicePDF = async (
 
 export const updatePaymentStatus = async (
   invoiceId: string,
-  status: "pending" | "paid",
+  status: PaymentStatus,
   paymentProof?: File,
 ): Promise<ApiResponse<Invoice>> => {
   // 🔍 LOG 1: Inputs check karein
