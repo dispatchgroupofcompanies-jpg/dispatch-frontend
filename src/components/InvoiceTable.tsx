@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import styles from "./InvoiceTable.module.css";
+import { isInvoicePaymentOverdue } from "../utils/invoicePayment";
 import {
   Table,
   Pagination,
@@ -116,6 +117,17 @@ export default function InvoiceTable({
   const screens = useBreakpoint();
   const isMobile = !screens.md;
   const isCompact = !screens.xl;
+  const [now, setNow] = React.useState(() => Date.now());
+
+  React.useEffect(() => {
+    if (!isAdmin) return;
+    // Refresh locally while the page stays open; no extra API requests.
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [isAdmin]);
+
+  const isOverdue = (invoice: Invoice) =>
+    isAdmin && isInvoicePaymentOverdue(invoice, now);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<
     string | null
   >(null);
@@ -320,12 +332,14 @@ export default function InvoiceTable({
       title: "S No",
       key: "sNo",
       width: 60,
-      render: (_, __, index) => {
+      render: (_, record, index) => {
         // REVERSE SERIAL NUMBER FORMULA:
         // Page 1, Row 1 = Total Count (e.g., 100)
         // Page 1, Row 2 = Total Count - 1 (e.g., 99)
         const serialNumber =
-          totalInvoices - ((currentPage - 1) * pageSize + index);
+          isAdmin
+            ? record.allInvoicesSerialNumber ?? "—"
+            : totalInvoices - ((currentPage - 1) * pageSize + index);
 
         return (
           <Text
@@ -340,7 +354,18 @@ export default function InvoiceTable({
         );
       },
     },
-   
+    {
+      title: "Created",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      width: 130,
+      render: (value: string) => {
+        const date = new Date(value);
+        return Number.isFinite(date.getTime())
+          ? <Tooltip title={date.toLocaleString()}>{date.toLocaleDateString("en-GB")}</Tooltip>
+          : "—";
+      },
+    },
     {
       title: "Payee",
       key: "payee",
@@ -541,7 +566,8 @@ export default function InvoiceTable({
               return (
                 <div
                   key={record._id}
-                  className={styles.card}
+                  className={`${styles.card} ${isOverdue(record) ? styles.overdueCard : ""}`}
+                  title={isOverdue(record) ? "Payment pending for 15 days or more" : undefined}
                   style={{
                     display: "grid",
                     gap: 12,
@@ -573,7 +599,8 @@ export default function InvoiceTable({
                     </span>
                   </div>
                   <dl className={styles.parties}>
-                    <div><dt>S No / Invoice</dt><dd>{totalInvoices - (pagination ? (currentPage - 1) * pageSize : 0) - index} / {record.invoiceNumber || "?"}</dd></div>
+                    <div><dt>{isAdmin ? "S No" : "S No / Invoice"}</dt><dd>{isAdmin ? record.allInvoicesSerialNumber ?? "—" : `${totalInvoices - (pagination ? (currentPage - 1) * pageSize : 0) - index} / ${record.invoiceNumber || "?"}`}</dd></div>
+                    <div><dt>Created</dt><dd>{Number.isFinite(Date.parse(record.createdAt)) ? new Date(record.createdAt).toLocaleDateString("en-GB") : "—"}</dd></div>
                     <div><dt>Payee</dt><dd>{record.payee?.companyName || record.payeeName || (typeof record.payee === "string" ? record.payee : "?")}</dd></div>
                     <div><dt>Pay To</dt><dd>{record.customer?.companyName || record.customer?.name || (typeof record.customer === "string" ? record.customer : null) || (typeof record.companyName === "string" ? record.companyName : "?")}</dd></div>
                   </dl>
@@ -677,6 +704,10 @@ export default function InvoiceTable({
             scroll={{ x: "max-content" }}
             dataSource={invoices}
             rowKey={(r) => r._id}
+            rowClassName={(record) => isOverdue(record) ? styles.overdueRow : ""}
+            onRow={(record) => ({
+              title: isOverdue(record) ? "Payment pending for 15 days or more" : undefined,
+            })}
             pagination={{
               total: pagination?.total,
               current: currentPage,

@@ -38,6 +38,7 @@ export interface Invoice {
   _id: string;
   invoiceNumber: string;
   payeeSerialNumber?: number;
+  allInvoicesSerialNumber?: number;
   invoiceStatus: string;
   invoiceType?: string;
   currency?: string;

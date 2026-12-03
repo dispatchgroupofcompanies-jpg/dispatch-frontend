@@ -96,32 +96,17 @@ export default function LoginForm() {
     <main className={styles.page}>
       <div className={styles.shell}>
         <section className={styles.brandPanel} aria-label="XCDGOC dispatch platform">
+          <Image src="/images/login-truck.webp" alt="" fill sizes="(max-width: 760px) 100vw, 55vw" className={styles.heroImage} priority />
           <div className={styles.brandTop}>
             <span className={styles.brandMark}>X</span>
             <span className={styles.brandName}>XCDGOC <span>Dispatch</span></span>
-          </div>
-          <div className={styles.brandBody}>
-            <span className={styles.eyebrow}>DISPATCH OPERATIONS PLATFORM</span>
-            <h1>Clarity for every mile.</h1>
-            <p>One secure workspace for your team, your loads, and every important decision along the way.</p>
-            <div className={styles.featureList}>
-              <div><span>01</span> Manage dispatch and load boards</div>
-              <div><span>02</span> Track invoices and payments</div>
-              <div><span>03</span> Keep your team connected</div>
-            </div>
-          </div>
-          <div className={styles.brandFoot}>
-            <Image src="/logo.jpeg" alt="XCDGOC Pvt Ltd" width={108} height={108} className={styles.logo} priority />
-            <span>Built for the people who keep freight moving.</span>
           </div>
         </section>
 
         <section className={styles.formPanel} aria-labelledby="sign-in-title">
           <div className={styles.formContent}>
             <div className={styles.mobileBrand}><span className={styles.brandMark}>X</span><span>XCDGOC Dispatch</span></div>
-            <span className={styles.formEyebrow}>WELCOME BACK</span>
-            <h2 id="sign-in-title">Sign in to your workspace</h2>
-            <p className={styles.intro}>Enter your credentials to continue to your dashboard.</p>
+            <h2 id="sign-in-title">Sign in</h2>
 
             <form onSubmit={handleSubmit} className={styles.form}>
               <label htmlFor="login-email">Email address</label>
@@ -139,7 +124,6 @@ export default function LoginForm() {
             </form>
 
           </div>
-          <footer className={styles.footer}>© {new Date().getFullYear()} XCDGOC Pvt Ltd <span>•</span> Secure dispatch workspace</footer>
         </section>
       </div>
     </main>

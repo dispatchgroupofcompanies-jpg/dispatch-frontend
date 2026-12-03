@@ -23,7 +23,7 @@ export interface InvoiceSearchResponse extends ApiResponse<Invoice[]> {
 }
 
 export const searchInvoices = async (
-  params: { q: string; companies: string; paymentStatus: string; page: number; limit: number },
+  params: { q: string; companies: string; paymentStatus: string; page: number; limit: number; createdFrom?: string; createdBefore?: string },
   signal?: AbortSignal,
 ): Promise<InvoiceSearchResponse> => {
   const response = await API.get<InvoiceSearchResponse>("/admin/invoices/search", { params, signal });

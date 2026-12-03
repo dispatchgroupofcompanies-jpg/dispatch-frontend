@@ -1,45 +1,29 @@
-.page{height:100svh;padding:clamp(14px,3vw,40px);display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 12% 10%,#233b59 0,transparent 35%),#091727;color:#17253b}
-.shell{width:min(1080px,100%);height:min(660px,100%);min-height:0;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:24px;box-shadow:0 30px 90px #020a16a6;background:#fff}
-.brandPanel{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(32px,5vw,64px);background:radial-gradient(circle at 95% 0%,#294b6e 0,transparent 43%),linear-gradient(145deg,#102d48,#071b2d 75%);color:#f6f8fb;overflow:hidden}
-.brandPanel:after{content:"";position:absolute;width:430px;height:430px;border:1px solid #ffffff19;border-radius:50%;right:-235px;bottom:30px;box-shadow:0 0 0 65px #ffffff08,0 0 0 130px #ffffff06;pointer-events:none}
-.brandTop,.mobileBrand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}
-.brandMark{width:38px;height:38px;display:inline-grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,#d7b66a,#f5dea3);color:#122337;font-weight:900;font-size:23px;box-shadow:0 8px 18px #0003}
-.brandName span{font-weight:400;color:#b6c7d9}
-.brandBody{position:relative;z-index:1;max-width:430px;padding:32px 0}
-.eyebrow,.formEyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;color:#dcc17f}
-.brandBody h1{font-size:clamp(39px,4vw,59px);line-height:1.08;letter-spacing:-.055em;margin:20px 0 22px;font-weight:750}
-.brandBody p{font-size:16px;line-height:1.8;color:#b8c7d8;margin:0;max-width:380px}
-.featureList{display:grid;gap:18px;margin-top:42px;font-size:14px;color:#e6edf4}
-.featureList div{display:flex;align-items:center;gap:16px}
-.featureList span{font-size:11px;letter-spacing:.1em;color:#d8bf81;border:1px solid #d8bf8166;border-radius:7px;padding:7px 8px}
-.brandFoot{display:flex;align-items:center;gap:14px;color:#b6c7d9;font-size:12px;max-width:310px;line-height:1.5;position:relative;z-index:1}
-.logo{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid #ffffff33}
-.formPanel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:32px clamp(28px,5vw,64px);background:#fff;overflow:hidden}
-.formContent{width:100%;max-width:390px;margin:auto 0}
-.mobileBrand{display:none;color:#142d47;margin-bottom:36px}
-.formEyebrow{color:#b18439}
-.formPanel h2{font-size:clamp(28px,3vw,37px);line-height:1.18;letter-spacing:-.045em;margin:15px 0 12px;font-weight:760;color:#112840}
-.intro{margin:0 0 27px;color:#6a7888;line-height:1.6;font-size:14px}
-.form{display:flex;flex-direction:column}
-.form>label:not(.remember){font-weight:700;font-size:13px;color:#283b4f;margin:0 0 9px}
-.form>input,.passwordField input{height:48px;border:1px solid #d9e1e8;border-radius:10px;background:#fbfcfe;color:#152c44;padding:0 14px;font:inherit;font-size:14px;outline:none;width:100%;transition:border-color .2s,box-shadow .2s}
-.form>input{margin-bottom:20px}
-.form input:focus{border-color:#b08b4e;box-shadow:0 0 0 4px #dab97833}
-.form input::placeholder{color:#9aa7b4}
-.passwordField{position:relative}
-.passwordField input{padding-right:64px}
-.passwordField button{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:none;color:#54687a;font-size:12px;font-weight:700;padding:9px;cursor:pointer}
-.remember{display:flex;align-items:center;gap:9px;margin:18px 0 21px;color:#506275;font-size:13px;cursor:pointer}
-.remember input{width:16px;height:16px;accent-color:#b48b4d}
-.error{margin:0 0 16px;border-radius:9px;background:#fff2f0;border:1px solid #ffd5d1;padding:11px 13px;color:#a3342c;font-size:13px;line-height:1.45}
-.submit{height:50px;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;background:#152f49;color:white;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:750;cursor:pointer;transition:background .2s,transform .2s}
-.submit:hover:not(:disabled){background:#244b70;transform:translateY(-1px)}
-.submit:disabled{opacity:.7;cursor:wait}
-.submit span{font-size:20px;line-height:1}
-.footer{width:100%;max-width:390px;margin-top:22px;padding-top:16px;border-top:1px solid #edf0f3;color:#94a0ab;font-size:11px;text-align:center}
-.footer span{margin:0 7px}
-@media(max-width:760px){.page{padding:0;background:#fff;display:block}.shell{width:100%;height:100svh;display:block;border-radius:0;box-shadow:none}.brandPanel{display:none}.formPanel{height:100%;padding:25px clamp(22px,6vw,44px)}.mobileBrand{display:flex}.formContent{margin:auto 0}.footer{margin-top:25px}}
-@media(max-width:380px){.formPanel{padding:24px 20px}.mobileBrand{margin-bottom:26px}.intro{margin-bottom:25px}.form>input{margin-bottom:18px}}
-@media(max-height:760px){.brandPanel{padding:28px}.brandBody{padding:16px 0}.brandBody h1{font-size:44px;margin:12px 0}.featureList{gap:10px;margin-top:20px}.formPanel{padding-top:18px;padding-bottom:18px}.mobileBrand{margin-bottom:18px}.formPanel h2{font-size:clamp(25px,3vw,33px);margin:8px 0}.intro{margin-bottom:18px}.form>input,.passwordField input{height:44px}.form>input{margin-bottom:14px}.remember{margin:14px 0}.submit{height:46px}.footer{margin-top:16px;padding-top:12px}}
-@media(max-height:620px){.featureList{display:none}.brandBody h1{font-size:38px}.brandBody p{font-size:14px;line-height:1.5}.footer{display:none}}
+.page{box-sizing:border-box;height:100dvh;overflow:hidden;padding:clamp(16px,3vh,32px) 0;display:grid;place-items:center;background:radial-gradient(ellipse at 80% 0%,#eee7fa,transparent 55%),#f3f4f8;color:#17253b}
+.shell{box-sizing:border-box;width:90%;height:min(760px,100%);min-height:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;border:1px solid #fff;border-radius:28px;box-shadow:0 24px 80px #29344d14;background:#fff}
+.brandPanel{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;min-width:0;padding:clamp(24px,3vw,48px);background:#101e34;color:#fff;overflow:hidden}
+.heroImage{object-fit:cover;object-position:center bottom;z-index:-2}
+.brandPanel:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0d152de6 0%,#111c3460 32%,#111c3400 55%,#0b142bd9 100%);z-index:-1;pointer-events:none}
+.brandTop,.mobileBrand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.02em}
+.brandMark{width:36px;height:36px;display:inline-grid;place-items:center;border:1px solid #ffffff50;border-radius:11px;background:#ffffff15;color:#fff;font-weight:850;font-size:22px}
+.brandName{font-size:15px}.brandName span{font-weight:400;color:#c7cfdf;margin-left:5px}
+
+
+
+
+
+.formPanel{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;min-width:0;padding:28px clamp(28px,5vw,70px);background:radial-gradient(ellipse at 100% 0%,#e2d4f5 0%,transparent 58%),radial-gradient(ellipse at 0% 100%,#f5dce8 0%,transparent 55%),linear-gradient(145deg,#f3eefb,#eae9f7 52%,#f7edf3)}.formContent{width:100%;max-width:420px;margin:auto 0}
+.mobileBrand{display:none;color:#17253b;margin-bottom:32px}.mobileBrand .brandMark{background:#f1ebff;color:#7444c7;border-color:#e8dcff}
+.formPanel h2{font-size:clamp(34px,3.5vw,48px);line-height:1.1;letter-spacing:-.055em;margin:0 0 28px;font-weight:750;color:#1e2435}
+.form{display:flex;flex-direction:column}.form>label:not(.remember){font-weight:650;font-size:12px;color:#374155;margin:0 0 9px}
+.form>input,.passwordField input{box-sizing:border-box;height:52px;border:1px solid #d8cde8;border-radius:11px;background:#ffffffa6;color:#202b41;padding:0 15px;font:inherit;font-size:14px;outline:none;width:100%;transition:border-color .2s,box-shadow .2s}.form>input{margin-bottom:22px}
+.form input:focus{border-color:#9364d7;box-shadow:0 0 0 4px #9364d714;background:#fff}.form input::placeholder{color:#929cac}
+.passwordField{position:relative}.passwordField input{padding-right:64px}.passwordField button{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:none;color:#7d58b1;font-size:12px;font-weight:650;padding:9px;cursor:pointer}
+.remember{display:flex;align-items:center;gap:9px;margin:21px 0 26px;color:#596177;font-size:12px;cursor:pointer}.remember input{width:16px;height:16px;accent-color:#8450c8}
+.error{margin:0 0 16px;border-radius:10px;background:#fff2f0;border:1px solid #ffd5d1;padding:12px 14px;color:#a3342c;font-size:13px;line-height:1.45}
+.submit{height:52px;display:flex;align-items:center;justify-content:center;gap:16px;width:100%;background:linear-gradient(110deg,#7750bd,#955acb);color:#fff;border:0;border-radius:11px;box-shadow:0 8px 20px #8450c826;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:box-shadow .2s,transform .2s}.submit:hover:not(:disabled){box-shadow:0 10px 26px #8450c842;transform:translateY(-1px)}.submit:disabled{opacity:.7;cursor:wait}.submit span{font-size:20px;line-height:1}
+.submit:focus-visible,.passwordField button:focus-visible{outline:3px solid #cdb5ed;outline-offset:4px}
+
+@media(max-width:760px){.page{padding:0;background:#eee8f8}.shell{width:100%;height:100%;display:block;border:0;border-radius:0;box-shadow:none}.brandPanel{display:none}.formPanel{box-sizing:border-box;height:100%;padding:24px clamp(24px,8vw,70px)}.mobileBrand{display:flex;margin-bottom:24px}.formContent{margin:0}.formPanel h2{font-size:34px}}
+@media(max-height:600px){.page{padding:12px 0}.brandPanel{padding:26px}.formPanel{padding-block:16px}.formPanel h2{font-size:28px;margin-bottom:18px}.mobileBrand{margin-bottom:16px}.form>input,.passwordField input{height:44px}.form>input{margin-bottom:14px}.remember{margin:14px 0}.submit{height:44px}.error{margin-bottom:10px;padding:8px 10px;font-size:12px}}
+@media(max-height:420px){.page{padding:0}.mobileBrand{display:none}.formPanel h2{font-size:24px;margin-bottom:12px}.formPanel{padding-block:10px}.form>input,.passwordField input{height:40px}.form>input{margin-bottom:10px}.form>label:not(.remember){margin-bottom:5px}.remember{margin:10px 0}.submit{height:40px}}
 @media(prefers-reduced-motion:reduce){.form input,.submit{transition:none}.submit:hover:not(:disabled){transform:none}}
