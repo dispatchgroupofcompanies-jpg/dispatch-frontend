@@ -1,14 +1,12 @@
 "use client";
 
-import AdminPageHeader from "@/src/components/admin/AdminPageHeader";
+import styles from "./AdminInvoicesPage.module.css";
 import design from "@/src/components/admin/AdminPages.module.css";
 import CompanyFilter from "../CompanyFilter";
 import filterStyles from "../InvoiceFilters.module.css";
 
-import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { Alert, Button, Card, Grid, message, Select, Input } from "antd";
-import dayjs from "dayjs";
-import { generateRelayWeeklyRanges } from "@/utils/dateRanges";
 import { SearchOutlined } from "@ant-design/icons";
 import InvoiceTable from "@/src/components/InvoiceTable";
 import InvoiceModal from "@/src/components/InvoiceModal";
@@ -35,16 +33,6 @@ export default function AdminInvoicesPage() {
 
   // Payment status filter
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState("all");
-  const [selectedWeek, setSelectedWeek] = useState("all");
-  const weekOptions = useMemo(() => [
-    { label: "All weeks", value: "all" },
-    ...generateRelayWeeklyRanges().filter(week => week.value !== "all").reverse().map(week => ({
-      value: week.value,
-      label: `${week.startDate!.format("DD MMM YYYY")} – ${week.endDate!.format("DD MMM YYYY")}`,
-    })),
-  ], []);
-  const weekStart = selectedWeek === "all" ? null : dayjs(selectedWeek.split("_")[0]).startOf("day");
-
   // Search Query State
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -63,15 +51,12 @@ export default function AdminInvoicesPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const start = selectedWeek === "all" ? null : dayjs(selectedWeek.split("_")[0]).startOf("day");
       const res = await searchInvoices({
         q: searchQuery,
         companies: JSON.stringify(selectedPayees),
         paymentStatus: selectedPaymentStatus,
         page,
         limit: pageSize,
-        createdFrom: start?.toISOString(),
-        createdBefore: start?.add(7, "day").toISOString(),
       }, controller.signal);
       if (controller.signal.aborted) return;
       if (!res.success) throw new Error("Invoice search failed");
@@ -110,7 +95,7 @@ export default function AdminInvoicesPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [searchQuery, selectedPayees, selectedPaymentStatus, page, pageSize, selectedWeek, setPage]);
+  }, [searchQuery, selectedPayees, selectedPaymentStatus, page, pageSize, setPage]);
 
   useEffect(() => {
     const timer = setTimeout(() => { void fetch(); }, 300);
@@ -174,8 +159,8 @@ export default function AdminInvoicesPage() {
 
 
   return (
-    <div className={design.page}>
-      <AdminPageHeader title="Invoice approval" description="Review invoices, manage approvals and track payment status." section="APPROVALS" />
+    <div className={`${design.page} ${styles.page}`}>
+      <header className={styles.header}><h1>Invoice approval</h1></header>
 
       {/* Content Container */}
       <div className={design.content}>
@@ -219,17 +204,6 @@ export default function AdminInvoicesPage() {
               />
             </div>
             <div className={filterStyles.field}>
-              <label htmlFor="invoice-created-week" className={filterStyles.label}>Weekly invoices (Sun–Sat)</label>
-              <Select
-                id="invoice-created-week"
-                value={selectedWeek}
-                options={weekOptions}
-                showSearch
-                optionFilterProp="label"
-                onChange={(value) => { setSelectedWeek(value); setPage(1); }}
-              />
-            </div>
-            <div className={filterStyles.field}>
               <span className={filterStyles.label}>Companies</span>
               <CompanyFilter
                 value={selectedPayees}
@@ -238,12 +212,6 @@ export default function AdminInvoicesPage() {
               />
             </div>
           </div>
-          {weekStart && (
-            <div className={filterStyles.weekSummary}>
-              Created {weekStart.format("DD MMM YYYY")} – {weekStart.add(6, "day").format("DD MMM YYYY")} · Local time · {totalInvoices} matching invoices
-              <Button type="link" size="small" onClick={() => { setSelectedWeek("all"); setPage(1); }}>Clear week</Button>
-            </div>
-          )}
         </Card>
 
         {loadError && (
@@ -263,7 +231,7 @@ export default function AdminInvoicesPage() {
             boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
             overflow: "visible",
           }}
-          bodyStyle={{ padding: isMobile ? "8px" : "12px" }}
+          styles={{ body: { padding: isMobile ? 6 : 8 } }}
         >
           <InvoiceTable
             invoices={invoices}

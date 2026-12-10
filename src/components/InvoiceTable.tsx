@@ -128,9 +128,8 @@ export default function InvoiceTable({
 
   const isOverdue = (invoice: Invoice) =>
     isAdmin && isInvoicePaymentOverdue(invoice, now);
-  const [downloadingInvoiceId, setDownloadingInvoiceId] = React.useState<
-    string | null
-  >(null);
+  const [downloads, setDownloads] = React.useState<Set<string>>(() => new Set());
+  const activeDownloads = React.useRef(new Set<string>());
 
   // Dynamic calculation for Total Invoices
   const totalInvoices = pagination?.total ?? invoices.length;
@@ -292,27 +291,14 @@ export default function InvoiceTable({
     return { payeeName, payToName };
   };
 
-  const downloadInvoice = async (record: Invoice) => {
-    setDownloadingInvoiceId(record._id);
-    try {
-      const { payeeName, payToName } = getDisplayName(record);
-      await handleDownload(
-        record._id,
-        record.invoiceNumber,
-        payeeName,
-        payToName,
-      );
-    } finally {
-      setDownloadingInvoiceId(null);
-    }
-  };
-
-  const downloadPaidInvoice = async (record: Invoice) => {
-    if (!record.paymentProofUrl || record.paymentStatus?.toLowerCase() !== "paid") {
+  const download = async (record: Invoice, paid: boolean) => {
+    if (paid && (!record.paymentProofUrl || record.paymentStatus?.toLowerCase() !== "paid")) {
       return;
     }
-
-    setDownloadingInvoiceId(record._id);
+    const key = `${record._id}:${paid ? "paid" : "invoice"}`;
+    if (activeDownloads.current.has(key)) return;
+    activeDownloads.current.add(key);
+    setDownloads(new Set(activeDownloads.current));
     try {
       const { payeeName, payToName } = getDisplayName(record);
       await handleDownload(
@@ -320,12 +306,16 @@ export default function InvoiceTable({
         record.invoiceNumber,
         payeeName,
         payToName,
-        true,
+        paid,
       );
     } finally {
-      setDownloadingInvoiceId(null);
+      activeDownloads.current.delete(key);
+      setDownloads(new Set(activeDownloads.current));
     }
   };
+
+  const downloadInvoice = (record: Invoice) => download(record, false);
+  const downloadPaidInvoice = (record: Invoice) => download(record, true);
 
   const columns: ColumnsType<Invoice> = [
     {
@@ -358,11 +348,11 @@ export default function InvoiceTable({
       title: "Created",
       dataIndex: "createdAt",
       key: "createdAt",
-      width: 130,
+      width: 76,
       render: (value: string) => {
         const date = new Date(value);
         return Number.isFinite(date.getTime())
-          ? <Tooltip title={date.toLocaleString()}>{date.toLocaleDateString("en-GB")}</Tooltip>
+          ? <Tooltip title={date.toLocaleString()}>{date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</Tooltip>
           : "—";
       },
     },
@@ -482,7 +472,7 @@ export default function InvoiceTable({
     {
       title: "Actions",
       key: "action",
-      width: 100,
+      width: 120,
       align: "center" as const,
       render: (_, record) => (
         <Space size="small">
@@ -491,11 +481,7 @@ export default function InvoiceTable({
               type="primary"
               size={isMobile ? "small" : "middle"}
               icon={<DownloadOutlined />}
-              loading={downloadingInvoiceId === record._id}
-              disabled={
-                downloadingInvoiceId !== null &&
-                downloadingInvoiceId !== record._id
-              }
+              loading={downloads.has(`${record._id}:invoice`)}
               onClick={() => downloadInvoice(record)}
               style={{
                 borderRadius: "6px",
@@ -510,11 +496,7 @@ export default function InvoiceTable({
                 type="default"
                 size={isMobile ? "small" : "middle"}
                 icon={<FilePdfOutlined />}
-                loading={downloadingInvoiceId === record._id}
-                disabled={
-                  downloadingInvoiceId !== null &&
-                  downloadingInvoiceId !== record._id
-                }
+                loading={downloads.has(`${record._id}:paid`)}
                 onClick={() => downloadPaidInvoice(record)}
                 style={{
                   borderRadius: "6px",
@@ -547,7 +529,7 @@ export default function InvoiceTable({
         style={{
           background: "#fff",
           borderRadius: isMobile ? 8 : 12,
-          padding: isMobile ? "4px" : "16px",
+          padding: isAdmin ? 0 : isMobile ? "4px" : "16px",
         }}
       >
         {isCompact ? (
@@ -600,7 +582,7 @@ export default function InvoiceTable({
                   </div>
                   <dl className={styles.parties}>
                     <div><dt>{isAdmin ? "S No" : "S No / Invoice"}</dt><dd>{isAdmin ? record.allInvoicesSerialNumber ?? "—" : `${totalInvoices - (pagination ? (currentPage - 1) * pageSize : 0) - index} / ${record.invoiceNumber || "?"}`}</dd></div>
-                    <div><dt>Created</dt><dd>{Number.isFinite(Date.parse(record.createdAt)) ? new Date(record.createdAt).toLocaleDateString("en-GB") : "—"}</dd></div>
+                    <div><dt>Created</dt><dd>{Number.isFinite(Date.parse(record.createdAt)) ? new Date(record.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "—"}</dd></div>
                     <div><dt>Payee</dt><dd>{record.payee?.companyName || record.payeeName || (typeof record.payee === "string" ? record.payee : "?")}</dd></div>
                     <div><dt>Pay To</dt><dd>{record.customer?.companyName || record.customer?.name || (typeof record.customer === "string" ? record.customer : null) || (typeof record.companyName === "string" ? record.companyName : "?")}</dd></div>
                   </dl>
@@ -675,14 +657,14 @@ export default function InvoiceTable({
                       size="small"
                       icon={<DownloadOutlined />}
                       aria-label="Download invoice"
-                      loading={downloadingInvoiceId === record._id}
+                      loading={downloads.has(`${record._id}:invoice`)}
                       onClick={() => downloadInvoice(record)}
                     />
                     {record.paymentStatus?.toLowerCase() === "paid" && record.paymentProofUrl && (
                       <Button
                         size="small"
                         icon={<FilePdfOutlined />}
-                        loading={downloadingInvoiceId === record._id}
+                        loading={downloads.has(`${record._id}:paid`)}
                         onClick={() => downloadPaidInvoice(record)}
                       />
                     )}
@@ -701,7 +683,9 @@ export default function InvoiceTable({
         ) : (
           <Table
             columns={columns}
-            scroll={{ x: "max-content" }}
+            className={isAdmin ? styles.adminTable : undefined}
+            tableLayout={isAdmin ? "fixed" : undefined}
+            scroll={isAdmin ? undefined : { x: "max-content" }}
             dataSource={invoices}
             rowKey={(r) => r._id}
             rowClassName={(record) => isOverdue(record) ? styles.overdueRow : ""}

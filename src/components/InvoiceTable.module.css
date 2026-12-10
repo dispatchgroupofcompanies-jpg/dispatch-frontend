@@ -1,10 +1,13 @@
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; padding: 4px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 0; }
 .card { min-width: 0; }
-.overdueCard { background: #fee2e2 !important; border-color: #fca5a5 !important; }
-.overdueRow > :global(td.ant-table-cell) { background: #fee2e2 !important; }
-.overdueRow:hover > :global(td.ant-table-cell) { background: #fecaca !important; }
+.overdueCard { background: #f87171 !important; border-color: #ef4444 !important; }
+.overdueRow > :global(td.ant-table-cell) { background: #f87171 !important; }
+.overdueRow:hover > :global(td.ant-table-cell) { background: #ef6262 !important; }
 .parties { display: grid; gap: 12px; margin: 0; padding-bottom: 12px; border-bottom: 1px solid #edf0f5; }
 .parties dt { color: #738198; font-size: 11px; margin-bottom: 4px; }
 .parties dd { margin: 0; color: #17263f; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.5; }
 .card > div { min-width: 0; }
 @media (max-width: 575px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+
+.adminTable :global(.ant-table-cell) { padding: 8px 6px !important; }
+.adminTable :global(.ant-table-content) { overflow-x: visible !important; }
