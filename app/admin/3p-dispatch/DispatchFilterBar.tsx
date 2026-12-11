@@ -184,7 +184,7 @@ export const DispatchFilterBar: React.FC<DispatchFilterBarProps> = React.memo(
           />
 
           <Input
-            placeholder="Search Company or Dispatcher..."
+            placeholder="Search Payee, Pay To or Dispatcher..."
             prefix={<SearchOutlined style={{ color: "#10b981" }} />}
             allowClear
             value={searchText}

@@ -23,9 +23,10 @@ import { EyeOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { formatLoadDate } from "@/utils/loadboardDate";
 import {
-  getAdminLoadboard,
+  getAllAdminLoadboard,
   updateAdminLoadboardStatus,
 } from "../../../src/services/admin/loadboard";
+import { matchesDispatchSearch } from "@/src/utils/dispatchSearch";
 import { DispatchFilterBar } from "./DispatchFilterBar";
 
 const { Text } = Typography;
@@ -144,26 +145,25 @@ export default function Admin3PDispatchPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const fetchRecords = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await getAdminLoadboard({ limit: 1000 });
-      if (res?.success) {
-        setRecords(res.data || []);
-      } else {
-        message.error(res?.message || "Failed to load 3P dispatch records");
-      }
-    } catch (err) {
-      console.error(err);
-      message.error("Failed to fetch 3P dispatch records");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    fetchRecords();
-  }, [fetchRecords]);
+    const controller = new AbortController();
+    const fetchRecords = async () => {
+      setLoading(true);
+      try {
+        const data = await getAllAdminLoadboard(controller.signal);
+        if (!controller.signal.aborted) setRecords(data);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error(err);
+          message.error("Failed to fetch all 3P dispatch records. Please reload and retry.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    void fetchRecords();
+    return () => controller.abort();
+  }, []);
 
   const indexedRecords = useMemo(() => {
     const sorted = [...records].sort(
@@ -267,17 +267,7 @@ export default function Admin3PDispatchPage() {
         }
       }
 
-      if (term) {
-        const carrierMatch = r.carrierName?.toLowerCase().includes(term);
-        const thirdPartyMatch = r.thirdPartyCarrierName
-          ?.toLowerCase()
-          .includes(term);
-        const dispatcherMatch = r.dispatcher?.toLowerCase().includes(term);
-
-        if (!carrierMatch && !thirdPartyMatch && !dispatcherMatch) {
-          return false;
-        }
-      }
+      if (!matchesDispatchSearch(r, term)) return false;
 
       return true;
     });
